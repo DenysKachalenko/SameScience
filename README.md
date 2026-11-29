@@ -165,6 +165,16 @@ macOS and Windows with Python 3.11 and 3.13. The cfgrib and Trixi.jl cases are n
   (+22.16%; matches SciML/OrdinaryDiffEq.jl#3101 to about 1e-11 relative). That is beyond Trixi's
   own test tolerance (rtol 1.49e-8). The upstream change was an intended solver improvement, and
   Trixi.jl updated its test references for OrdinaryDiffEqCore 3.10 (trixi-framework/Trixi.jl#2838).
+- `examples/iris`: eight real SciTools Iris lockfile updates replayed in GitHub Actions from Iris's
+  own conda lock files (workflow `iris-replay`, run 46299788733). Five recent bot updates that
+  changed only lock files: all 10 declared outputs bit-identical in each (no false alarm), and an
+  A/A control was bit-identical in all eight jobs. Three updates whose effect on Iris's tests is
+  public: PROJ 9.8.1 → 9.9.0 changes one value, the CRS text written to netCDF ("unnamed" →
+  "unknown", the expected value Iris edited in #7360); cartopy 0.25 → 0.26 changes the trajectory
+  plot paths, five cells of a polygon mask and one barb's shape (Iris #7299); cartopy 0.24 → 0.25
+  flips one barb's shape (Iris #6597). Building the two environments took 54–99 s and the check
+  18–34 s per update. The three showcase declarations were written knowing what Iris changed; see
+  `examples/iris/README.md`.
 - `examples/planted`: a toy dependency in five versions with effects fixed in advance; each update
   gets its planted class and exit code (bit-identical, within tolerance, beyond tolerance,
   structurally different).

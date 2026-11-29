@@ -58,6 +58,27 @@ known about their effect on results.
 (name, version and conda build), the time to build the two environments, the time the check adds,
 and the A/A control's classes.
 
+## Results (run 46299788733, 2026-11-29)
+
+All eight jobs succeeded. Records are printed in each job's log.
+
+| Case | Verdict | What moved | A/A |
+|---|---|---|---|
+| lockonly-7279 | bit-identical | nothing (52 package changes incl. rebuilds) | bit-identical |
+| lockonly-7208 | bit-identical | nothing (14 package changes) | bit-identical |
+| lockonly-7199 | bit-identical | nothing (9 package changes) | bit-identical |
+| lockonly-7191 | bit-identical | nothing (28 package changes) | bit-identical |
+| lockonly-7162 | bit-identical | nothing (13 package changes) | bit-identical |
+| showcase-7319-proj | beyond tolerance | `netcdf_roundtrip`: one value, the rotated grid mapping's `crs_wkt`, `GEOGCRS["unnamed",…` → `GEOGCRS["unknown",…` | bit-identical |
+| showcase-7299-cartopy | structurally different | `trajectory_paths` (99 values, path structure changed); `shape_mask` (5 cells of the radius-2 all-touched mask); `barbs_polar` (barb 23: 5 → 8 vertices; 134 values within tolerance) | bit-identical |
+| showcase-6597-barbs | beyond tolerance | `barbs_polar` (barb 23: 8 → 5 vertices; 25 values within tolerance, max rel 2.7e-16) | bit-identical |
+
+The forecast held for every showcase case. Timing on ubuntu-24.04: building the two environments
+54–99 s, the check (10 outputs in two environments) 18–34 s, each job 99–167 s in all. Five
+lock-only updates is a small sample, and the showcase declarations were written knowing the
+public effect, so these results illustrate the report and the false-alarm behaviour; they are not
+a detection rate.
+
 ## Run it
 
 Start the workflow from the repository's Actions tab ("iris-replay", "Run workflow") or with
