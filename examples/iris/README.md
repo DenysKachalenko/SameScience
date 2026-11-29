@@ -4,10 +4,18 @@ Replays of real lockfile updates in [SciTools Iris](https://github.com/SciTools/
 opens a pull request that refreshes the environment lock files every few weeks. The workflow
 `.github/workflows/iris-replay.yml` (started by hand) builds two conda environments from Iris's
 `requirements/locks/py313-linux-64.lock`, the base commit's and the update's, puts the base
-commit's Iris source in both, and runs `samescience check` on the outputs declared here. Only the
-environment differs between base and head.
+commit's Iris source in both, and runs `samescience check` on the outputs declared here. Base and
+head share the Iris source and differ in their environments (Python runs with `-B`, so neither
+reuses bytecode the other compiled). Each job also checks the base environment against itself
+(A/A control), so run-to-run variation on the runner would show.
 
-## Protocol (fixed 2026-11-29, before any replay ran)
+## Protocol (fixed 2026-11-29, before any replay produced a result)
+
+The first run (46296673006) failed while building the environments, before any output ran
+(`iris.std_names` is generated when Iris is installed). After it only the environment steps of the
+workflow and the inventory changed: Iris's own generator now writes `std_names.py`, conda is kept
+to conda-forge, Python runs with `-B`, the A/A control was added, and the inventory now records
+conda build strings. The declarations, tolerances, cases and forecast below are unchanged.
 
 **Declared outputs** (`outputs.toml`, `declared_iris.py`): seven ordinary Iris operations
 (regridding with three schemes, an area-weighted global mean, statistics over time,
@@ -17,7 +25,12 @@ lockfile pull requests (shape masks from polygons, trajectory plots across the d
 a polar map). Inputs are closed-form; nothing is random or downloaded. One set serves every replay.
 
 **Tolerance** (`tolerances.toml`): Iris's own default test tolerance, `rtol = 1e-7`, `atol = 1e-8`
-(`assert_array_all_close` in `lib/iris/tests/_shared_utils.py`). Strings and integers are exact.
+(`assert_array_all_close` in `lib/iris/tests/_shared_utils.py`; like `np.allclose`, relative to the
+expected, here the base, value). Strings and integers are exact.
+
+**Failures.** An output that fails in both environments is classed "structurally different" by
+design (a declared result that cannot run needs a person). In the tally it counts as "did not run"
+and is not attributed to the update; the job summary lists such outputs.
 
 **Cases.** Showcase cases were chosen because their effect on Iris's tests is public, so they show
 what a report looks like; they are not a detection rate. Lock-only cases are the five most recent
@@ -27,9 +40,9 @@ known about their effect on results.
 | Case | Base → update | What changed in the py313 lock (selected) | Public effect |
 |---|---|---|---|
 | showcase-7299-cartopy | 050b643 → 6a61cfa | cartopy 0.25.0 → 0.26.0, pyproj 3.7.2 → 3.8.0, affine, numpy 2.5.2 → 2.5.3 | #7299: 1-d plot fix "for cartopy>=0.26", path tolerance 10× looser, shape-mask test input changed |
-| showcase-7319-proj | 3b5dee7 → 92d336b | PROJ 9.8.1 → 9.9.0 (pyproj unchanged), CPython 3.13.17 → 3.13.18 | #7360: expected CRS text "unnamed" → "unknown" |
+| showcase-7319-proj | 3b5dee7 → 92d336b | PROJ 9.8.1 → 9.9.0 (pyproj 3.8.0 kept its version but was rebuilt), CPython 3.13.17 → 3.13.18 | #7360: expected CRS text "unnamed" → "unknown" (bot PR #7319 closed unmerged; its lock commit was merged in #7360) |
 | showcase-6597-barbs | 7afda81 → c3a43ec | cartopy 0.24.0 → 0.25.0, matplotlib 3.10.3 → 3.10.5, PROJ 9.5.1 → 9.6.2 | #6597: barbs test input rescaled "to avoid floating point issues" |
-| lockonly-7279 | 9794510 → 159e113 | 36 packages (pandas, pyvista, vtk, harfbuzz …) | none |
+| lockonly-7279 | 9794510 → 159e113 | 34 version changes, 2 additions, 16 same-version rebuilds (incl. cartopy, matplotlib-base, scipy) | none |
 | lockonly-7208 | c2ffc9b → 47ac522 | | none |
 | lockonly-7199 | 64878fb → 9864063 | | none |
 | lockonly-7191 | 5d7ca14 → 9f539f8 | | none |
@@ -41,8 +54,9 @@ known about their effect on results.
 - showcase-6597-barbs: uncertain; the declared barbs grid is not Iris's test grid.
 - lock-only cases: no forecast.
 
-**Measured in each job**: the class of every declared output, the packages that changed, the time
-to build the two environments and the time the check adds.
+**Measured in each job**: the class of every declared output, the packages that changed
+(name, version and conda build), the time to build the two environments, the time the check adds,
+and the A/A control's classes.
 
 ## Run it
 
@@ -52,5 +66,6 @@ record (`record.json`) in its log.
 
 Locally, the declared outputs run in any environment with Iris and rasterio installed; a check of
 an environment against itself (`envs.example.toml`) must report every output bit-identical. On the
-applicant's Windows machine (Iris 3.16.2 from PyPI) it did: 10 outputs, 1,298 values, 20 runs in
-31 s.
+applicant's Windows machine (Iris 3.16.2 from PyPI) it did: 10 outputs, 1,698 values, 20 runs in
+31 s. That check used one platform and the newest package stack; the older stacks first run on the
+replay runner.

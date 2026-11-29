@@ -1,8 +1,10 @@
 """Inventory for a conda environment: every package in conda-meta, including native libraries.
 
-Prints 'python==X.Y.Z' and one 'name==version' line per package, sorted. Native libraries such as
-PROJ, GEOS or GDAL appear here even when no Python distribution changes. Outside a conda
-environment (no conda-meta folder) it falls back to the installed Python distributions.
+In a conda environment it prints one 'name==version=build' line per package record, sorted, so a
+package rebuilt at the same version (for example against a new PROJ) shows up as a change. Native
+libraries such as PROJ, GEOS or GDAL appear even when no Python distribution changes; the
+interpreter is the 'python' record. Outside a conda environment (no conda-meta folder) it prints
+'python==X.Y.Z' and one 'name==version' line per installed Python distribution.
 Usage: python -I inventory.py
 """
 import importlib.metadata
@@ -11,14 +13,15 @@ import pathlib
 import platform
 import sys
 
-lines = {f"python=={platform.python_version()}"}
+lines = set()
 meta = pathlib.Path(sys.prefix) / "conda-meta"
 records = sorted(meta.glob("*.json")) if meta.is_dir() else []
 if records:
     for record in records:
         data = json.loads(record.read_text(encoding="utf-8"))
-        lines.add(f"{data['name'].lower()}=={data['version']}")
+        lines.add(f"{data['name'].lower()}=={data['version']}={data.get('build', '')}")
 else:
+    lines.add(f"python=={platform.python_version()}")
     for dist in importlib.metadata.distributions():
         name = dist.metadata.get("Name")
         if name:

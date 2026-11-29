@@ -1,10 +1,12 @@
 # Replays of real SciTools Iris lockfile updates (started by hand; not part of the test CI).
 # Each job builds two conda environments from Iris's py313 linux-64 lock files, the base commit's
 # and the update's, adds the base commit's Iris source to both, and runs SameScience on the
-# declared outputs in examples/iris. Only the environment differs between base and head.
-# Cases were fixed on 2026-11-29 before any replay ran (see examples/iris/README.md):
+# declared outputs in examples/iris. Base and head share the Iris source; the environments differ.
+# Declarations, tolerances and cases were fixed on 2026-11-29 before any replay produced a result
+# (see examples/iris/README.md):
 #   showcase  - updates whose effect on Iris's own tests is public (reported separately);
 #   lock-only - the five most recent merged bot updates that changed only lock files.
+# Each job also checks the base environment against itself (A/A control).
 name: iris-replay
 
 on:
@@ -45,6 +47,13 @@ jobs:
           path: iris-src
           persist-credentials: false
 
+      - name: Generate the module Iris builds at install time
+        # Iris's setup.py runs this generator when it is installed; the source tree lacks it.
+        run: |
+          python -I iris-src/tools/generate_std_names.py \
+            iris-src/etc/cf-standard-name-table.xml iris-src/lib/iris/std_names.py
+          test -s iris-src/lib/iris/std_names.py
+
       - name: Fetch the lock files
         run: |
           cp iris-src/requirements/locks/py313-linux-64.lock base.lock
@@ -54,48 +63,79 @@ jobs:
           if cmp -s base.lock head.lock; then echo "::error::the two lock files are identical"; exit 1; fi
 
       - name: Build the base and head environments
+        # The lock files name conda-forge packages only. --override-channels keeps conda away from
+        # Anaconda's default channels, whose Terms of Service the runner's conda would otherwise
+        # accept automatically in CI; the grep stops the job if any such notice appears.
+        # Python runs with -B everywhere, so no bytecode is written into the shared Iris source and
+        # each interpreter compiles Iris itself.
         run: |
+          set -o pipefail
           test -x "$CONDA/bin/conda" || { echo "::error::no conda at \$CONDA on this runner"; exit 1; }
           start=$(date +%s)
           for side in base head; do
-            "$CONDA/bin/conda" create --yes --quiet --prefix "envs/$side" --file "$side.lock"
-            site=$("envs/$side/bin/python" -I -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+            "$CONDA/bin/conda" create --yes --quiet --override-channels --channel conda-forge \
+              --prefix "envs/$side" --file "$side.lock" 2>&1 | tee "conda-$side.log"
+            if grep -qi "terms of service" "conda-$side.log"; then
+              echo "::error::conda contacted a channel with Terms of Service"; exit 1
+            fi
+            site=$("envs/$side/bin/python" -I -B -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
             echo "$GITHUB_WORKSPACE/iris-src/lib" > "$site/iris-src.pth"
-            "envs/$side/bin/python" -I -c "import iris, sys; print('$side', sys.version.split()[0], iris.__file__)"
+            "envs/$side/bin/python" -I -B -c "import iris, sys; print('$side', sys.version.split()[0], iris.__file__)"
           done
           echo "ENV_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
 
       - name: Run SameScience on the declared outputs
         run: |
           mkdir -p runs
-          {
-            echo '[base]'
-            echo "runner = [\"$GITHUB_WORKSPACE/envs/base/bin/python\", \"-I\"]"
-            echo 'inventory = ["{runner}", "examples/iris/inventory.py"]'
-            echo '[head]'
-            echo "runner = [\"$GITHUB_WORKSPACE/envs/head/bin/python\", \"-I\"]"
-            echo 'inventory = ["{runner}", "examples/iris/inventory.py"]'
-          } > envs.ci.toml
+          envs_file() {  # $1 = file, $2 = base env, $3 = head env
+            {
+              echo '[base]'
+              echo "runner = [\"$GITHUB_WORKSPACE/envs/$2/bin/python\", \"-I\", \"-B\"]"
+              echo 'inventory = ["{runner}", "examples/iris/inventory.py"]'
+              echo '[head]'
+              echo "runner = [\"$GITHUB_WORKSPACE/envs/$3/bin/python\", \"-I\", \"-B\"]"
+              echo 'inventory = ["{runner}", "examples/iris/inventory.py"]'
+            } > "$1"
+          }
+          envs_file envs.ci.toml base head
+          envs_file envs.aa.toml base base
           start=$(date +%s)
           set +e
           python -m samescience check --outputs examples/iris/outputs.toml \
             --tolerances examples/iris/tolerances.toml --envs envs.ci.toml \
             --workdir runs/work --report runs/report.md --json runs/record.json
           code=$?
-          set -e
           check_seconds=$(( $(date +%s) - start ))
+          python -m samescience check --outputs examples/iris/outputs.toml \
+            --tolerances examples/iris/tolerances.toml --envs envs.aa.toml \
+            --workdir runs/aa-work --report runs/aa-report.md --json runs/aa-record.json > /dev/null
+          aa_code=$?
+          set -e
+          both_failed=$(python -I -c "import json; r=json.load(open('runs/record.json')); print(', '.join(n for n, o in r['outputs'].items() if len(o['errors']) == 2))" 2>/dev/null || echo "record unreadable")
           {
             echo "## ${{ matrix.case }}"
             echo
             echo "Iris base \`${{ matrix.base }}\`, update \`${{ matrix.head }}\`."
             echo "Exit code $code; environments built in ${ENV_SECONDS}s; check ran in ${check_seconds}s."
+            echo "A/A control (base environment against itself): exit code $aa_code."
+            if [ -n "$both_failed" ]; then echo "Outputs that failed in both environments (did not run; not an effect of the update): $both_failed."; fi
             echo
-            cat runs/report.md
+            cat runs/report.md 2>/dev/null || echo "(no report.md)"
+            echo
+            echo "### A/A control report"
+            echo
+            cat runs/aa-report.md 2>/dev/null || echo "(no aa-report.md)"
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "exit=$code env_seconds=$ENV_SECONDS check_seconds=$check_seconds"
+          echo "exit=$code aa_exit=$aa_code env_seconds=$ENV_SECONDS check_seconds=$check_seconds both_failed=[$both_failed]"
+          if [ -n "$both_failed" ]; then echo "::warning::failed in both environments: $both_failed"; fi
           echo "----- record.json -----"
-          cat runs/record.json
+          cat runs/record.json 2>/dev/null || echo "(no record.json)"
           echo
           echo "----- end record.json -----"
-          # 0 = nothing moved, 1 = a declared result moved: both are outcomes, not failures.
-          test "$code" -le 1
+          echo "----- aa-record.json -----"
+          cat runs/aa-record.json 2>/dev/null || echo "(no aa-record.json)"
+          echo
+          echo "----- end aa-record.json -----"
+          # 0 = every output bit-identical or within tolerance; 1 = an output moved, changed shape or
+          # failed (see the warning above for failures). Both are outcomes; 2-4 are harness errors.
+          test "$code" -le 1 && test "$aa_code" -le 1
