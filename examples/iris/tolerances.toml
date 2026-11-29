@@ -1,0 +1,8 @@
+# Tolerance policy for the Iris replays (protected by the lock), fixed before any replay ran.
+# The values are Iris's own default test tolerance, assert_array_all_close(rtol=1.0e-7,
+# atol=1.0e-8) in lib/iris/tests/_shared_utils.py. Numbers use |head - base| <= atol + rtol * |base|;
+# strings, integers (mask cells, vertex counts) and booleans always compare exactly.
+
+[default]
+rtol = 1e-7
+atol = 1e-8

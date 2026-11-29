@@ -1,0 +1,12 @@
+# Copy to envs.local.toml and point both runners at a Python environment with Iris and rasterio
+# (for example `pip install scitools-iris netCDF4 rasterio`). Checking an environment against
+# itself must report every declared output bit-identical. The replays in CI write their own
+# envs file with the two conda environments built from Iris's lock files.
+
+[base]
+runner = ["path/to/env/bin/python", "-I"]
+inventory = ["{runner}", "examples/iris/inventory.py"]
+
+[head]
+runner = ["path/to/env/bin/python", "-I"]
+inventory = ["{runner}", "examples/iris/inventory.py"]

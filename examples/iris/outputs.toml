@@ -1,0 +1,49 @@
+# Declared outputs for the SciTools Iris replays (fixed 2026-11-29, before any replay ran).
+# One set for every replayed update; base and head run the same Iris source, so only the
+# environment differs. The [lock] table protects these declarations, the tolerance policy and
+# the script the commands run.
+
+[[output]]
+name = "regrid"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "regrid"]
+
+[[output]]
+name = "area_mean"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "area_mean"]
+
+[[output]]
+name = "collapse_stats"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "collapse_stats"]
+
+[[output]]
+name = "interpolate"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "interpolate"]
+
+[[output]]
+name = "cartography"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "cartography"]
+
+[[output]]
+name = "units_time"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "units_time"]
+
+[[output]]
+name = "netcdf_roundtrip"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "netcdf_roundtrip"]
+
+[[output]]
+name = "shape_mask"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "shape_mask"]
+
+[[output]]
+name = "trajectory_paths"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "trajectory_paths"]
+
+[[output]]
+name = "barbs_polar"
+command = ["{runner}", "examples/iris/declared_iris.py", "{workdir}", "barbs_polar"]
+
+[lock]
+protected = ["examples/iris/outputs.toml", "examples/iris/tolerances.toml",
+             "examples/iris/declared_iris.py"]
+bless_dir = "examples/iris/blessings"

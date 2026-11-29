@@ -1,0 +1,101 @@
+# Replays of real SciTools Iris lockfile updates (started by hand; not part of the test CI).
+# Each job builds two conda environments from Iris's py313 linux-64 lock files, the base commit's
+# and the update's, adds the base commit's Iris source to both, and runs SameScience on the
+# declared outputs in examples/iris. Only the environment differs between base and head.
+# Cases were fixed on 2026-11-29 before any replay ran (see examples/iris/README.md):
+#   showcase  - updates whose effect on Iris's own tests is public (reported separately);
+#   lock-only - the five most recent merged bot updates that changed only lock files.
+name: iris-replay
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    name: ${{ matrix.case }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {case: showcase-7299-cartopy, base: 050b6436756a482655223582e4aeab4b928fa651, head: 6a61cfaf965ff69da200fb6616345a2b45917023}
+          - {case: showcase-7319-proj, base: 3b5dee728f19fc3876ac81fafc882535931e364e, head: 92d336b0de7970428f3b6858d1fde2c175527626}
+          - {case: showcase-6597-barbs, base: 7afda815038982a1b01e4634032ff0c57f90dee7, head: c3a43eccf4f4bbb80355b586fa29e51b4f3e1341}
+          - {case: lockonly-7279, base: 9794510dd2c8e43c5e4f4a086a2e082797897b26, head: 159e113e725d59c8371067510242fc67a78eac67}
+          - {case: lockonly-7208, base: c2ffc9b08e720dd65602b8e97899637ed1ea2e44, head: 47ac522017056835c0b8bd512bb0cb21a912f284}
+          - {case: lockonly-7199, base: 64878fb04c46c0b08c886ec17df14354ad583192, head: 9864063810dc4ac61875aa11a372ff26609059e9}
+          - {case: lockonly-7191, base: 5d7ca1473431c44c8e00153bc557f03b76d5a6bf, head: 9f539f85e527ca246cf41d16d4b387d53bfda152}
+          - {case: lockonly-7162, base: 9c5eb0a7d88f10d72dfa136096b4d821057c88dd, head: bb9e50503e755cd349be0297deb4dbea8881d2bb}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Check out Iris at the base commit
+        uses: actions/checkout@v7
+        with:
+          repository: SciTools/iris
+          ref: ${{ matrix.base }}
+          path: iris-src
+          persist-credentials: false
+
+      - name: Fetch the lock files
+        run: |
+          cp iris-src/requirements/locks/py313-linux-64.lock base.lock
+          curl -fsSL -o head.lock \
+            "https://raw.githubusercontent.com/SciTools/iris/${{ matrix.head }}/requirements/locks/py313-linux-64.lock"
+          echo "base lock: $(grep -c '^https' base.lock) packages; head lock: $(grep -c '^https' head.lock) packages"
+          if cmp -s base.lock head.lock; then echo "::error::the two lock files are identical"; exit 1; fi
+
+      - name: Build the base and head environments
+        run: |
+          test -x "$CONDA/bin/conda" || { echo "::error::no conda at \$CONDA on this runner"; exit 1; }
+          start=$(date +%s)
+          for side in base head; do
+            "$CONDA/bin/conda" create --yes --quiet --prefix "envs/$side" --file "$side.lock"
+            site=$("envs/$side/bin/python" -I -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+            echo "$GITHUB_WORKSPACE/iris-src/lib" > "$site/iris-src.pth"
+            "envs/$side/bin/python" -I -c "import iris, sys; print('$side', sys.version.split()[0], iris.__file__)"
+          done
+          echo "ENV_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      - name: Run SameScience on the declared outputs
+        run: |
+          mkdir -p runs
+          {
+            echo '[base]'
+            echo "runner = [\"$GITHUB_WORKSPACE/envs/base/bin/python\", \"-I\"]"
+            echo 'inventory = ["{runner}", "examples/iris/inventory.py"]'
+            echo '[head]'
+            echo "runner = [\"$GITHUB_WORKSPACE/envs/head/bin/python\", \"-I\"]"
+            echo 'inventory = ["{runner}", "examples/iris/inventory.py"]'
+          } > envs.ci.toml
+          start=$(date +%s)
+          set +e
+          python -m samescience check --outputs examples/iris/outputs.toml \
+            --tolerances examples/iris/tolerances.toml --envs envs.ci.toml \
+            --workdir runs/work --report runs/report.md --json runs/record.json
+          code=$?
+          set -e
+          check_seconds=$(( $(date +%s) - start ))
+          {
+            echo "## ${{ matrix.case }}"
+            echo
+            echo "Iris base \`${{ matrix.base }}\`, update \`${{ matrix.head }}\`."
+            echo "Exit code $code; environments built in ${ENV_SECONDS}s; check ran in ${check_seconds}s."
+            echo
+            cat runs/report.md
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "exit=$code env_seconds=$ENV_SECONDS check_seconds=$check_seconds"
+          echo "----- record.json -----"
+          cat runs/record.json
+          echo
+          echo "----- end record.json -----"
+          # 0 = nothing moved, 1 = a declared result moved: both are outcomes, not failures.
+          test "$code" -le 1
