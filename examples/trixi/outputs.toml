@@ -1,0 +1,12 @@
+# Declared output for the Trixi.jl case. The [lock] table protects these declarations, the
+# tolerance policy and the script the command runs; the lock reads it from the base tree.
+
+[[output]]
+name = "advection_restart_errors"
+command = ["{runner}", "examples/trixi/declared_restart.jl", "{workdir}"]
+timeout = 3600
+
+[lock]
+protected = ["examples/trixi/outputs.toml", "examples/trixi/tolerances.toml",
+             "examples/trixi/declared_restart.jl"]
+bless_dir = "examples/trixi/blessings"

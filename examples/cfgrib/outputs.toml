@@ -1,0 +1,15 @@
+# Declared outputs for the cfgrib case. The [lock] table protects these declarations, the
+# tolerance policy and the script the commands run; the lock reads it from the base tree.
+
+[[output]]
+name = "roundtrip_default_unit"
+command = ["{runner}", "examples/cfgrib/declared_roundtrip.py", "{workdir}", "default"]
+
+[[output]]
+name = "roundtrip_ns_unit"
+command = ["{runner}", "examples/cfgrib/declared_roundtrip.py", "{workdir}", "ns"]
+
+[lock]
+protected = ["examples/cfgrib/outputs.toml", "examples/cfgrib/tolerances.toml",
+             "examples/cfgrib/declared_roundtrip.py"]
+bless_dir = "examples/cfgrib/blessings"

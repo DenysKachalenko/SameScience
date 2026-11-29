@@ -1,0 +1,12 @@
+# Copy to envs.local.toml and point the runners at the two Python environments described in
+# the README section "Reproducing the cases" (base: requirements-base.txt, pandas 2.3.3;
+# head: requirements-head.txt, pandas 3.1.1; both with cfgrib at commit 5fb742c).
+# The examples run Python with -I (isolated mode), so PYTHON* variables in env_vars are ignored.
+
+[base]
+runner = ["path/to/env-base/bin/python", "-I"]
+inventory = ["{runner}", "examples/cfgrib/inventory.py"]
+
+[head]
+runner = ["path/to/env-head/bin/python", "-I"]
+inventory = ["{runner}", "examples/cfgrib/inventory.py"]

@@ -1,0 +1,22 @@
+# Tolerance policy for the Trixi.jl case.
+# Errors use Trixi's own test tolerance for these values (rtol = sqrt(eps(Float64)) ~ 1.49e-8,
+# atol = 500 * eps(Float64) ~ 1.11e-13, as printed in SciML/OrdinaryDiffEq.jl#3101).
+# Step counts (integers) compare exactly.
+
+[default]
+rtol = 0.0
+atol = 0.0
+
+[[default.rules]]
+pattern = "l2*"
+rtol = 1.4901161193847656e-8
+atol = 1.1102230246251565e-13
+
+[[default.rules]]
+pattern = "linf*"
+rtol = 1.4901161193847656e-8
+atol = 1.1102230246251565e-13
+
+[[default.rules]]
+pattern = "final_time"
+rtol = 1e-12

@@ -1,0 +1,6 @@
+# Tolerance policy for the cfgrib case (protected by the lock).
+# Strings (timestamps) always compare exactly; numbers use |head - base| <= atol + rtol * |base|.
+
+[default]
+rtol = 1e-12
+atol = 0.0

@@ -1,0 +1,11 @@
+# Declared output for the planted cases. The [lock] table protects these declarations, the
+# tolerance policy and the script the command runs; the lock reads it from the base tree.
+
+[[output]]
+name = "toydep_summary"
+command = ["{runner}", "examples/planted/declared_stats.py"]
+
+[lock]
+protected = ["examples/planted/outputs.toml", "examples/planted/tolerances.toml",
+             "examples/planted/declared_stats.py"]
+bless_dir = "examples/planted/blessings"

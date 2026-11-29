@@ -1,0 +1,16 @@
+# Copy to envs.local.toml and point the runners at two Julia projects that differ only in
+# OrdinaryDiffEqCore (3.9.0 vs 3.10.0), with Trixi 0.15.6 and the elixir's packages
+# (OrdinaryDiffEqSDIRK, ADTypes, SparseConnectivityTracer, SparseMatrixColorings).
+# Use absolute paths: the declared script changes directory before loading more packages.
+
+[base]
+runner = ["/path/to/julia", "--startup-file=no", "--project=/path/to/EnvOld"]
+inventory = ["{runner}", "examples/trixi/inventory.jl"]
+[base.env_vars]
+JULIA_DEPOT_PATH = "/path/to/depot"
+
+[head]
+runner = ["/path/to/julia", "--startup-file=no", "--project=/path/to/EnvNew"]
+inventory = ["{runner}", "examples/trixi/inventory.jl"]
+[head.env_vars]
+JULIA_DEPOT_PATH = "/path/to/depot"

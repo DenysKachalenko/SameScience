@@ -1,0 +1,5 @@
+# Tolerance policy for the planted cases: numbers may move by 1e-12 relative.
+
+[default]
+rtol = 1e-12
+atol = 0.0
