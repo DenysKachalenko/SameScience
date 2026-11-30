@@ -78,6 +78,7 @@ All eight jobs succeeded. Records are printed in each job's log.
 | showcase-7319-proj | beyond tolerance | `netcdf_roundtrip`: one value, the rotated grid mapping's `crs_wkt`, `GEOGCRS["unnamed",…` → `GEOGCRS["unknown",…` | bit-identical |
 | showcase-7299-cartopy | structurally different | `trajectory_paths` (99 values, path structure changed); `shape_mask` (5 cells of the radius-2 all-touched mask); `barbs_polar` (barb 23: 5 → 8 vertices; 134 values within tolerance) | bit-identical |
 | showcase-6597-barbs | beyond tolerance | `barbs_polar` (barb 23: 8 → 5 vertices; 25 values within tolerance, max rel 2.7e-16) | bit-identical |
+| live-7363 (run 46432472382, 2026-11-30) | bit-identical | nothing (35 package changes, e.g. pandas 3.1.0 → 3.1.1, rebuilt proj, pyproj, libgdal-core); check 28 s, environments 58 s | bit-identical |
 
 The forecast held for every showcase case. Timing on ubuntu-24.04: building the two environments
 54–99 s, the check (10 outputs in two environments) 18–34 s, each job 99–167 s in all. Five

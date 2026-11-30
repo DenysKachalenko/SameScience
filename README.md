@@ -173,8 +173,9 @@ macOS and Windows with Python 3.11 and 3.13. The cfgrib and Trixi.jl cases are n
   public: PROJ 9.8.1 → 9.9.0 changes one value, the CRS text written to netCDF ("unnamed" →
   "unknown", the expected value Iris edited in #7360); cartopy 0.25 → 0.26 changes the trajectory
   plot paths, five cells of a polygon mask and one barb's shape (Iris #7299); cartopy 0.24 → 0.25
-  flips one barb's shape (Iris #6597). Building the two environments took 54–99 s and the check
-  18–34 s per update. The three showcase declarations were written knowing what Iris changed; see
+  flips one barb's shape (Iris #6597). A live run on the then-open bot update #7363 (run
+  46432472382, before its effect was known) found all ten outputs bit-identical. Building the two
+  environments took 54–99 s and the check 18–34 s per update. The three showcase declarations were written knowing what Iris changed; see
   `examples/iris/README.md`.
 - `examples/planted`: a toy dependency in five versions with effects fixed in advance; each update
   gets its planted class and exit code (bit-identical, within tolerance, beyond tolerance,
