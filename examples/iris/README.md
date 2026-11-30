@@ -48,6 +48,12 @@ known about their effect on results.
 | lockonly-7191 | 5d7ca14 → 9f539f8 | | none |
 | lockonly-7162 | 9c5eb0a → bb9e505 | | none |
 
+**Live cases** (added 2026-11-30): new, still-open bot updates are run by hand with the same frozen
+declarations and tolerances, before anyone knows their effect on results (workflow inputs `case`,
+`base`, `head`). The first is `live-7363`: Iris PR #7363, base 2c05b4c, update 5397a2b, opened by
+the bot on 2026-10-31 and open on 2026-11-30, when Iris's own `tests` jobs passed on it (Python
+3.12–3.14) and its `validate` and `benchmark` checks failed. No forecast is made for live cases.
+
 **Forecast, written before the runs** (to be checked, not assumed):
 - showcase-7319-proj: `netcdf_roundtrip` moves, in the `crs_wkt` text of the rotated grid mapping.
 - showcase-7299-cartopy: `trajectory_paths` moves; `shape_mask` may move in the radius-2 masks.
@@ -82,7 +88,8 @@ a detection rate.
 ## Run it
 
 Start the workflow from the repository's Actions tab ("iris-replay", "Run workflow") or with
-`gh workflow run iris-replay.yml`. Each job writes the report to its summary and prints the full
+`gh workflow run iris-replay.yml` (the fixed eight cases), or for one live case with
+`gh workflow run iris-replay.yml -f case=live-<pr> -f base=<full base SHA> -f head=<full head SHA>`. Each job writes the report to its summary and prints the full
 record (`record.json`) in its log.
 
 Locally, the declared outputs run in any environment with Iris and rasterio installed; a check of

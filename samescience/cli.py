@@ -1,7 +1,7 @@
 """Command line: `python -m samescience check ...` and `python -m samescience lock ...`.
 
-Exit codes: 0 = nothing needs a person (bit-identical or within tolerance; lock satisfied);
-1 = a result moved beyond tolerance or changed shape; 2 = the lock is violated;
+Exit codes: 0 = every declared result bit-identical or within tolerance (lock satisfied);
+1 = a declared result moved beyond tolerance, changed shape or failed; 2 = the lock is violated;
 3 = configuration or usage error (nothing was judged); 4 = internal error of this tool.
 """
 

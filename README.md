@@ -127,7 +127,8 @@ protection:
 
 ## Exit codes
 
-0 nothing needs a person; 1 a result moved beyond tolerance or changed shape; 2 lock violated;
+0 every declared result bit-identical or within tolerance (behaviour that is not declared is not
+checked); 1 a declared result moved beyond tolerance, changed shape or failed; 2 lock violated;
 3 configuration or usage error (nothing was judged); 4 internal error of this tool (a defect,
 not a verdict).
 

@@ -8,10 +8,11 @@ from typing import Any
 from .classify import BEYOND, BIT_IDENTICAL, STRUCTURAL, WITHIN, Comparison, LeafChange, rank
 
 _ACTION = {
-    BIT_IDENTICAL: "no result moved",
-    WITHIN: "results moved within the declared tolerances",
-    BEYOND: "a result moved beyond its declared tolerance: needs a person",
-    STRUCTURAL: "a result changed shape or failed: needs a person",
+    BIT_IDENTICAL: "no declared result moved (behaviour that is not declared was not checked)",
+    WITHIN: "declared results moved only within their tolerances (behaviour that is not declared "
+            "was not checked)",
+    BEYOND: "a declared result moved beyond its tolerance: needs a person",
+    STRUCTURAL: "a declared result changed shape or failed: needs a person",
 }
 
 

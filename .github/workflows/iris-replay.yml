@@ -5,33 +5,79 @@
 # Declarations, tolerances and cases were fixed on 2026-11-29 before any replay produced a result
 # (see examples/iris/README.md):
 #   showcase  - updates whose effect on Iris's own tests is public (reported separately);
-#   lock-only - the five most recent merged bot updates that changed only lock files.
+#   lock-only - the five most recent merged bot updates that changed only lock files;
+#   live      - a new bot update given by hand (inputs below), run with the same frozen declarations
+#               before its effect is known.
 # Each job also checks the base environment against itself (A/A control).
 name: iris-replay
 
 on:
   workflow_dispatch:
+    inputs:
+      case:
+        description: "Live case name, e.g. live-7363 (leave all three empty to rerun the fixed eight)"
+        required: false
+        default: ""
+      base:
+        description: "Iris base commit (full 40-character SHA)"
+        required: false
+        default: ""
+      head:
+        description: "Iris head commit of the update (full 40-character SHA)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        env:
+          CASE: ${{ inputs.case }}
+          BASE: ${{ inputs.base }}
+          HEAD: ${{ inputs.head }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os, re
+          case, base, head = (os.environ[k].strip() for k in ("CASE", "BASE", "HEAD"))
+          fixed = [
+              ("showcase-7299-cartopy", "050b6436756a482655223582e4aeab4b928fa651", "6a61cfaf965ff69da200fb6616345a2b45917023"),
+              ("showcase-7319-proj", "3b5dee728f19fc3876ac81fafc882535931e364e", "92d336b0de7970428f3b6858d1fde2c175527626"),
+              ("showcase-6597-barbs", "7afda815038982a1b01e4634032ff0c57f90dee7", "c3a43eccf4f4bbb80355b586fa29e51b4f3e1341"),
+              ("lockonly-7279", "9794510dd2c8e43c5e4f4a086a2e082797897b26", "159e113e725d59c8371067510242fc67a78eac67"),
+              ("lockonly-7208", "c2ffc9b08e720dd65602b8e97899637ed1ea2e44", "47ac522017056835c0b8bd512bb0cb21a912f284"),
+              ("lockonly-7199", "64878fb04c46c0b08c886ec17df14354ad583192", "9864063810dc4ac61875aa11a372ff26609059e9"),
+              ("lockonly-7191", "5d7ca1473431c44c8e00153bc557f03b76d5a6bf", "9f539f85e527ca246cf41d16d4b387d53bfda152"),
+              ("lockonly-7162", "9c5eb0a7d88f10d72dfa136096b4d821057c88dd", "bb9e50503e755cd349be0297deb4dbea8881d2bb"),
+          ]
+          if not (case or base or head):
+              cases = fixed
+          else:
+              sha = re.compile(r"[0-9a-f]{40}")
+              if not (re.fullmatch(r"live-[A-Za-z0-9-]{1,40}", case) and sha.fullmatch(base)
+                      and sha.fullmatch(head) and base != head):
+                  raise SystemExit("::error::a live case needs a name live-<id> and two different full SHAs")
+              cases = [(case, base, head)]
+          matrix = [{"case": c, "base": b, "head": h} for c, b, h in cases]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print("matrix=" + json.dumps(matrix), file=out)
+          print(json.dumps(matrix, indent=1))
+          PY
+
   replay:
+    needs: plan
     name: ${{ matrix.case }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {case: showcase-7299-cartopy, base: 050b6436756a482655223582e4aeab4b928fa651, head: 6a61cfaf965ff69da200fb6616345a2b45917023}
-          - {case: showcase-7319-proj, base: 3b5dee728f19fc3876ac81fafc882535931e364e, head: 92d336b0de7970428f3b6858d1fde2c175527626}
-          - {case: showcase-6597-barbs, base: 7afda815038982a1b01e4634032ff0c57f90dee7, head: c3a43eccf4f4bbb80355b586fa29e51b4f3e1341}
-          - {case: lockonly-7279, base: 9794510dd2c8e43c5e4f4a086a2e082797897b26, head: 159e113e725d59c8371067510242fc67a78eac67}
-          - {case: lockonly-7208, base: c2ffc9b08e720dd65602b8e97899637ed1ea2e44, head: 47ac522017056835c0b8bd512bb0cb21a912f284}
-          - {case: lockonly-7199, base: 64878fb04c46c0b08c886ec17df14354ad583192, head: 9864063810dc4ac61875aa11a372ff26609059e9}
-          - {case: lockonly-7191, base: 5d7ca1473431c44c8e00153bc557f03b76d5a6bf, head: 9f539f85e527ca246cf41d16d4b387d53bfda152}
-          - {case: lockonly-7162, base: 9c5eb0a7d88f10d72dfa136096b4d821057c88dd, head: bb9e50503e755cd349be0297deb4dbea8881d2bb}
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
 
