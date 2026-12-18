@@ -1,0 +1,16 @@
+R 4.6.1 ; lme4 2.0.6 -> 2.1.0 ; DHARMa 0.5.0 0.5.0 
+refitted residuals identical to the run's record (seed_178): base TRUE ; head TRUE 
+convergence: opt 0 0 ; lme4 messages: 0 0 
+observations with a fitted mean >= 10: 72 ; mean 10.055129 -> 10.055701 
+simulated counts changed: 540 of 25000 
+stretch from the first to the last change at observation 72 (simulation 44 to 54 ): 1001 draws; 537 differ; 464 equal, of which 371 are zeros under both
+longest unbroken run of differing draws in the stretch: 16 
+changes outside the stretch (simulation/observation): 18/63 178/64 195/75 
+observation 72 in simulations 44 - 54 : 14 14 12 11 11 7 14 11 6 7 13 -> 4 9 10 14 6 13 13 8 10 13 6 
+residuals changed: 75 ; largest change 0.0171393 
+changed residuals whose observation has changed counts only in the stretch: 72 ; only outside it: 2 ; both: 1 
+relative change of the mean at observation 72 : 5.68e-05 ; largest relative change over all fitted means: 0.00213 
+lme4 2.0.6 : set.seed(123); rpois() reproduces the simulations: TRUE ; draw at simulation 44 observation 72 = 14 using 7 uniform random numbers
+  rpois steps: z -1.90963 ; g 3.999716 ; candidate 3 ; immediate acceptance needs 8 or more; squeeze u 0.36678 needs >= 0.5789 : rejected, rejection loop continues 
+lme4 2.1.0 : set.seed(123); rpois() reproduces the simulations: TRUE ; draw at simulation 44 observation 72 = 4 using 3 uniform random numbers
+  rpois steps: z -1.90963 ; g 4.000116 ; candidate 4 ; immediate acceptance needs 8 or more; squeeze u 0.36678 needs >= 0.366 : accepted 

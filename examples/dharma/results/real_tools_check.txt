@@ -1,0 +1,33 @@
+R 4.6.1 ; testthat 3.3.2; waldo 0.6.2 ; edition 3 
+
+Data sets 1-200 (lme4 2.0-6 residuals as the reference, 2.1-0 as new)
+  changed at least one residual: 86 
+  fail expect_equal() at the default tolerance: 86 
+  fail expect_equal(tolerance = 0.01): 6 : seed_051 seed_063 seed_102 seed_117 seed_133 seed_194 
+  fail the snapshot comparison: 0 ; largest statistic 0.00683572 at seed_178 
+  #561 / snapshot statistic over the 56 data sets with one changed residual: 42.2 to 2259 
+  seed_117 : changed 1 ; #561 statistic 0.01 (passes: FALSE ); snapshot statistic 9.34326e-05 
+  seed_178 : changed 75 ; #561 statistic 0.00971286 (passes: TRUE ); snapshot statistic 0.00683572 
+
+DHARMa's test case (seed 123)
+  expect_equal() default tolerance passes: FALSE ; tolerance 0.01 passes: TRUE ; statistic 0.00502513 
+  snapshot comparison passes: TRUE ; statistic 5.66873e-05 
+  moving residual 80 further on top of the lme4 2.1-0 change, the snapshot comparison first fails at + 0.4678 
+
+DHARMa 0.5.1's stored snapshot
+  max |stored - lme4 2.0-6 residuals| 5.55e-16 
+  against lme4 2.1-0: passes TRUE ; values differing 96 ; statistic 5.66873e-05 
+R 4.6.1 ; testthat 3.3.2; waldo 0.6.2 ; edition 3 
+side base ; DHARMa 0.5.1; lme4 2.0.6; Matrix 1.7.6 
+  residuals identical to the run's DHARMa 0.5.0 residuals: TRUE 
+  test_file(): expectations 1 ; failed 0 ; skipped 0 ; errors 0 ; snapshot file unchanged: TRUE 
+  against the stored snapshot: values differing 96 ; statistic 4.80192e-16 
+  control: first stored value 0.131052570706233 moved by + 0.4 : failed 0 of 1 
+  control: first stored value 0.131052570706233 moved by + 0.5 : failed 1 of 1 
+R 4.6.1 ; testthat 3.3.2; waldo 0.6.2 ; edition 3 
+side head ; DHARMa 0.5.1; lme4 2.1.0; Matrix 1.7.6 
+  residuals identical to the run's DHARMa 0.5.0 residuals: TRUE 
+  test_file(): expectations 1 ; failed 0 ; skipped 0 ; errors 0 ; snapshot file unchanged: TRUE 
+  against the stored snapshot: values differing 96 ; statistic 5.66873e-05 
+  control: first stored value 0.131052570706233 moved by + 0.4 : failed 0 of 1 
+  control: first stored value 0.131052570706233 moved by + 0.5 : failed 1 of 1 

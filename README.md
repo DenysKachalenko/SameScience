@@ -177,6 +177,18 @@ macOS and Windows with Python 3.11 and 3.13. The cfgrib and Trixi.jl cases are n
   46432472382, before its effect was known) found all ten outputs bit-identical. Building the two
   environments took 54–99 s and the check 18–34 s per update. The three showcase declarations were written knowing what Iris changed; see
   `examples/iris/README.md`.
+- `examples/dharma`: DHARMa 0.5.0's numeric-reproducibility test with lme4 2.0-6 vs 2.1-0
+  (florianhartig/DHARMa#558), replayed in GitHub Actions with R 4.6.1 and two environments that
+  differ only in lme4 (workflow `dharma-replay`, run 50270773709; records in
+  `examples/dharma/results/`). The test case reproduces Ben Bolker's diagnosis in #558 (one
+  residual 0.5228 → 0.5255, 2 of 25,000 simulated counts) and its four DHARMa test p-values are
+  identical; over 200 data sets 86 change at least one residual and no uniformity or dispersion
+  p-value crosses 0.05. The guard classifies the update as beyond tolerance: the simulated counts
+  and the match with DHARMa's stored reference were declared exact and the fit at 1e-4, and in the
+  200 data sets 8 residuals and 2 p-values move by more than 0.01. The test case's residuals and
+  p-values stay within 0.01. The declarations and tolerances were written after #558, knowing Ben
+  Bolker's diagnosis (see the forecast in `examples/dharma/README.md`); the 200 data sets were not
+  forecast.
 - `examples/planted`: a toy dependency in five versions with effects fixed in advance; each update
   gets its planted class and exit code (bit-identical, within tolerance, beyond tolerance,
   structurally different).
