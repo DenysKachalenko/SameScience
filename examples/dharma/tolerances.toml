@@ -1,0 +1,64 @@
+# Tolerance policy for the DHARMa replay (protected by the lock), fixed before any run.
+# Numbers use |head - base| <= atol + rtol * |base|, value by value; integers (simulated counts)
+# and booleans always compare exactly. Everything is exact unless a rule below says otherwise.
+#
+# Residuals: 0.01, DHARMa's own value after lme4 2.1-0 (#561), applied here value by value and
+# absolute. DHARMa's own rule (testthat 3e expect_equal -> waldo num_equal) is relative: over the
+# residuals that changed, the mean change divided by their mean size must be below 0.01. Neither
+# rule implies the other; the vs_reference output and analyze_dharma.py report DHARMa's rule.
+# (This comment was corrected on 2026-12-18 after the local test run; no value changed.)
+# Model quantities: 1e-4 relative, the level lme4's maintainer suggested in DHARMa #558 for
+# comparing the fitted model (fixef/theta) instead of exact residuals.
+# p-values: 0.01 absolute, our choice; whether any p-value crosses 0.05 is reported separately.
+
+[default]
+rtol = 0.0
+atol = 0.0
+
+[[default.rules]]
+pattern = "residuals*"
+atol = 0.01
+
+[[default.rules]]
+pattern = "seed_*.residuals*"
+atol = 0.01
+
+[[default.rules]]
+pattern = "fixef.*"
+rtol = 1e-4
+
+[[default.rules]]
+pattern = "theta*"
+rtol = 1e-4
+
+[[default.rules]]
+pattern = "logLik"
+rtol = 1e-4
+
+[[default.rules]]
+pattern = "fitted*"
+rtol = 1e-4
+
+[[default.rules]]
+pattern = "uniformity"
+atol = 0.01
+
+[[default.rules]]
+pattern = "dispersion"
+atol = 0.01
+
+[[default.rules]]
+pattern = "zero_inflation"
+atol = 0.01
+
+[[default.rules]]
+pattern = "outliers"
+atol = 0.01
+
+[[default.rules]]
+pattern = "seed_*.uniformity"
+atol = 0.01
+
+[[default.rules]]
+pattern = "seed_*.dispersion"
+atol = 0.01

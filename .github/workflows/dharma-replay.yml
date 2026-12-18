@@ -1,0 +1,114 @@
+# Replay of the lme4 2.0-6 -> 2.1-0 update for DHARMa 0.5.0 (started by hand; not part of the test CI).
+# Two R environments that differ in lme4 alone: both use DHARMa 0.5.0 and every other package from
+# the same dated Posit Package Manager snapshot (2026-10-26); the base side puts lme4 2.0-6 (from the
+# 2026-10-22 snapshot) first, the head side lme4 2.1-0. SameScience runs the declared outputs in
+# examples/dharma on both, then the base side against itself (A/A control), then a summary.
+# Declarations, tolerances and the forecast were fixed on 2026-12-18 before any run
+# (examples/dharma/README.md).
+name: dharma-replay
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SNAPSHOT_BASE: https://packagemanager.posit.co/cran/__linux__/noble/2026-10-22
+  SNAPSHOT_HEAD: https://packagemanager.posit.co/cran/__linux__/noble/2026-10-26
+  DHARMA_REFERENCE_URL: https://raw.githubusercontent.com/florianhartig/DHARMa/a94b51b76bdf8a7d281345c0b019e487ac744620/DHARMa/tests/manualTests/referenceData.RData
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.6.1"
+          use-public-rspm: false
+
+      - name: System libraries the R binaries link to
+        # From Posit Package Manager's system-requirements API for these packages on Ubuntu 24.04
+        # (curl, openssl, fs, stringi); usually present on the runner, installed here to be sure.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libcurl4-openssl-dev libssl-dev libuv1-dev libicu-dev
+
+      - name: Build the R libraries
+        run: |
+          start=$(date +%s)
+          Rscript --vanilla examples/dharma/build_libraries.R "$RUNNER_TEMP/rlib" "$SNAPSHOT_BASE" "$SNAPSHOT_HEAD"
+          curl -fsSL -o "$RUNNER_TEMP/referenceData.RData" "$DHARMA_REFERENCE_URL"
+          for side in base head; do
+            SAMESCIENCE_R_LIBS="$RUNNER_TEMP/rlib/$side:$RUNNER_TEMP/rlib/shared" Rscript --vanilla -e '
+              libs <- strsplit(Sys.getenv("SAMESCIENCE_R_LIBS"), ":", fixed = TRUE)[[1]]
+              .libPaths(c(libs, .libPaths()))
+              suppressPackageStartupMessages({ library(lme4); library(DHARMa) })
+              cat(sprintf("%s lme4 %s Matrix %s DHARMa %s from %s\n", basename(libs[1]),
+                          packageVersion("lme4"), packageVersion("Matrix"), packageVersion("DHARMa"),
+                          dirname(find.package("lme4"))))'
+          done
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      - name: Run SameScience on the declared outputs
+        run: |
+          mkdir -p runs
+          envs_file() {  # $1 = file, $2 = base side, $3 = head side
+            {
+              for pair in "base:$2" "head:$3"; do
+                echo "[${pair%%:*}]"
+                echo 'runner = ["Rscript", "--vanilla"]'
+                echo 'inventory = ["{runner}", "examples/dharma/inventory.R"]'
+                echo "[${pair%%:*}.env_vars]"
+                echo "SAMESCIENCE_R_LIBS = \"$RUNNER_TEMP/rlib/${pair#*:}:$RUNNER_TEMP/rlib/shared\""
+                echo "DHARMA_REFERENCE_RDATA = \"$RUNNER_TEMP/referenceData.RData\""
+              done
+            } > "$1"
+          }
+          envs_file envs.ci.toml base head
+          envs_file envs.aa.toml base base
+          set +e
+          start=$(date +%s)
+          python -m samescience check --outputs examples/dharma/outputs.toml \
+            --tolerances examples/dharma/tolerances.toml --envs envs.ci.toml \
+            --workdir runs/work --report runs/report.md --json runs/record.json
+          code=$?
+          check_seconds=$(( $(date +%s) - start ))
+          python -m samescience check --outputs examples/dharma/outputs.toml \
+            --tolerances examples/dharma/tolerances.toml --envs envs.aa.toml \
+            --workdir runs/aa-work --report runs/aa-report.md --json runs/aa-record.json > /dev/null
+          aa_code=$?
+          python -I examples/dharma/analyze_dharma.py runs/record.json runs/analysis.md > /dev/null
+          analysis_code=$?
+          set -e
+          {
+            echo "## DHARMa 0.5.0: lme4 2.0-6 → 2.1-0"
+            echo
+            echo "Exit code $code; libraries built in ${BUILD_SECONDS}s; check ran in ${check_seconds}s."
+            echo "A/A control (lme4 2.0-6 against itself): exit code $aa_code."
+            echo
+            cat runs/analysis.md 2>/dev/null || echo "(analysis failed: exit $analysis_code)"
+            echo
+            echo "## SameScience report"
+            echo
+            cat runs/report.md 2>/dev/null || echo "(no report.md)"
+            echo
+            echo "## A/A control report"
+            echo
+            cat runs/aa-report.md 2>/dev/null || echo "(no aa-report.md)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "exit=$code aa_exit=$aa_code analysis_exit=$analysis_code build_seconds=$BUILD_SECONDS check_seconds=$check_seconds"
+          for f in analysis.md report.md aa-report.md; do
+            echo "----- $f -----"; cat "runs/$f" 2>/dev/null || echo "(no $f)"; echo "----- end $f -----"
+          done
+          for f in record.json aa-record.json; do
+            echo "----- $f -----"; cat "runs/$f" 2>/dev/null || echo "(no $f)"; echo; echo "----- end $f -----"
+          done
+          # 0 = nothing beyond tolerance, 1 = something moved, changed shape or failed: both are
+          # outcomes. 2-4 are harness errors; a failed analysis is a harness error too.
+          test "$code" -le 1 && test "$aa_code" -le 1 && test "$analysis_code" -eq 0

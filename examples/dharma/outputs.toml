@@ -1,0 +1,33 @@
+# Declared outputs for the DHARMa replay (lme4 2.0-6 against 2.1-0), fixed on 2026-12-18 before any
+# run. "fit", "residuals", "simulations", "tests" and "vs_reference" follow DHARMa's own
+# numeric-reproducibility test; "seeds" repeats the same steps for seeds 1 to 200.
+
+[[output]]
+name = "fit"
+command = ["{runner}", "examples/dharma/declared_dharma.R", "{workdir}", "fit"]
+
+[[output]]
+name = "residuals"
+command = ["{runner}", "examples/dharma/declared_dharma.R", "{workdir}", "residuals"]
+
+[[output]]
+name = "simulations"
+command = ["{runner}", "examples/dharma/declared_dharma.R", "{workdir}", "simulations"]
+
+[[output]]
+name = "tests"
+command = ["{runner}", "examples/dharma/declared_dharma.R", "{workdir}", "tests"]
+
+[[output]]
+name = "vs_reference"
+command = ["{runner}", "examples/dharma/declared_dharma.R", "{workdir}", "vs_reference"]
+
+[[output]]
+name = "seeds"
+command = ["{runner}", "examples/dharma/declared_dharma.R", "{workdir}", "seeds"]
+timeout = 1800
+
+[lock]
+protected = ["examples/dharma/outputs.toml", "examples/dharma/tolerances.toml",
+             "examples/dharma/declared_dharma.R"]
+bless_dir = "examples/dharma/blessings"
